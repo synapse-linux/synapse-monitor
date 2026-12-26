@@ -1,0 +1,43 @@
+{
+  "schema": "synapse.graphical-plugin-manifest/v1",
+  "id": "org.synapse.monitor",
+  "version": "0.5.0-alpha.13",
+  "hostApi": {
+    "id": "synapse.shell.graphical-plugin",
+    "minimumVersion": 1,
+    "maximumVersion": 1
+  },
+  "dependencies": [
+    {
+      "id": "synapse.monitor",
+      "api": "synapse.monitor.presentation/v1",
+      "required": true
+    }
+  ],
+  "surfaces": ["window", "widget"],
+  "entryPoints": [
+    {
+      "surface": "window",
+      "component": "Main"
+    },
+    {
+      "surface": "widget",
+      "component": "GpuSummaryCard"
+    }
+  ],
+  "labels": {
+    "title": "monitorTitle",
+    "description": "monitorDescription"
+  },
+  "accessibility": {
+    "keyboardNavigation": true,
+    "screenReaderNames": true,
+    "rightToLeftLayout": true,
+    "focusPolicy": "host-managed"
+  },
+  "statePolicy": {
+    "hidden": "suspend-rendering",
+    "reload": "preserve-session-state",
+    "backendOwner": "synapse.monitor"
+  }
+}
