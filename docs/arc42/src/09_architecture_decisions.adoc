@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: MIT
+[[section-design-decisions]]
+== Architecture Decisions
+
+Each architectural decision is recorded once in `docs/adr/` and indexed here.
+
+[cols="1,5,2,2",options="header"]
+|===
+|ADR |Title |Status |Date / Supersedes
+
+|link:../../adr/0001-standalone-readonly-c17-probe-core.md[0001]
+|Standalone Read-Only C17 Core Without Shared Runtime Library or Mutation Authority
+|Accepted
+|2026-04-04 / —
+
+|link:../../adr/0002-bounded-ndjson-stream-and-virtualized-adapter.md[0002]
+|Bounded `<2 MiB` Full-Frame NDJSON Stream and C++17 Virtualized Native Adapter
+|Accepted
+|2026-04-04 / —
+
+|link:../../adr/0003-software-renderer-basic-style-and-thp-opt-out.md[0003]
+|Qt Quick Software Renderer, Controls Basic Style, THP Opt-Out, and Reclaim Cadence
+|Accepted
+|2026-04-04 / —
+
+|link:../../adr/0004-disjoint-cli-and-gui-packaging.md[0004]
+|Disjoint Core (`install-cli`) and Graphical (`install-gui`) Build and Packaging Targets
+|Accepted
+|2026-04-04 / —
+
+|link:../../adr/0005-pinned-64-locale-gui-catalog-and-en-us-cli.md[0005]
+|Pinned 64-Locale Embedded GUI Catalogs, Launch-Only Selection, and Deterministic `en_US` CLI
+|Accepted
+|2026-04-04 / —
+|===

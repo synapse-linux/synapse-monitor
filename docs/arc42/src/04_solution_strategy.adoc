@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MIT
+[[section-solution-strategy]]
+== Solution Strategy
+
+The architecture achieves the quality goals from
+<<section-introduction-and-goals,Section 1>> through five reinforcing
+strategies, each captured as an accepted ADR in
+<<section-design-decisions,Section 9>>:
+
+[cols="2,3,2,2",options="header"]
+|===
+|Quality Goal |Architectural Strategy |Key Mechanism |ADR
+
+|Strict Read-Only Safety & Privacy
+|Eliminate mutation and networking capability by construction rather than UI
+hiding; redact private identifiers inside the C17 core before serialization.
+|Standalone C17 POSIX probe/inventory parser; zero socket/D-Bus/shell calls;
+redacted basenames; PID+startTicks revalidation.
+|link:../../adr/0001-standalone-readonly-c17-probe-core.md[ADR-0001]
+
+|Contract Fidelity & Presentation Separation
+|Decouple observation from UI across an exact-major capability handshake and
+full-frame `<2 MiB` NDJSON stream owned exclusively by a native C++17 adapter.
+|`describe --format json` (`presentation/v1`), `stream-frame/v1` sequence
+checks, `MonitorAdapter` validation, presentation-only QML.
+|link:../../adr/0002-bounded-ndjson-stream-and-virtualized-adapter.md[ADR-0002]
+
+|Bounded Resource Overhead (CPU & PSS)
+|Bound every scan and table cohort (`<=512` rows), virtualize QML delegates,
+avoid GPU renderer GEM inflation, opt out of THP, and reclaim QML/glibc memory
+on view changes and periodic ticks.
+|Stack-buffered process reads, `ListView { reuseItems: true }`, local in-memory
+sort/filter, `QSGRendererInterface::Software`, `Basic` style,
+`PR_SET_THP_DISABLE`, `malloc_trim(0)`.
+|link:../../adr/0002-bounded-ndjson-stream-and-virtualized-adapter.md[ADR-0002],
+link:../../adr/0003-software-renderer-basic-style-and-thp-opt-out.md[ADR-0003]
+
+|Autonomous Core & Disjoint Packaging
+|Keep the C17 core self-contained with zero Qt linkage and enforce disjoint
+build and installation payloads for headless vs desktop hosts.
+|`BUILD_GUI=0|1|auto`, disjoint `install-cli` and `install-gui` targets,
+sibling/installed binary discovery only.
+|link:../../adr/0004-disjoint-cli-and-gui-packaging.md[ADR-0004]
+
+|Deterministic Localization & Honesty
+|Lock CLI/TUI output to `C`/`en_US`, embed all 64 pinned GUI `.qm` catalogs
+with permanent `en_US` base fallback and launch-only selection, and verify
+coverage metadata automatically.
+|`setlocale(LC_ALL, "C")`, `tools/catalogs.py --check`, `coverage.json`
+(`productionComplete: false`), launch-time RTL mirroring for `ar`/`fa`/`he`.
+|link:../../adr/0005-pinned-64-locale-gui-catalog-and-en-us-cli.md[ADR-0005]
+|===

@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: MIT
+[[section-architecture-constraints]]
+== Architecture Constraints
+
+=== Technical Constraints
+
+[cols="2,5",options="header"]
+|===
+|Constraint |Background & Enforcement
+
+|C17 Core & C++17 / Qt 6 GUI
+|Core (`src/*.c`) compiles strictly as `-std=c17 -Wall -Wextra -Wpedantic
+-Werror` with POSIX/Linux headers only and zero external libraries (no
+`libsynapse-core`, no Qt, no D-Bus). Optional GUI (`gui/*.cpp`, `gui/qml/*.qml`)
+compiles as `-std=c++17` against Qt 6 (`Core`, `Gui`, `Qml`, `Quick`,
+`QuickControls2`, `Test`).
+
+|Target ISA, Hardening & Reproducibility
+|Compiled with `-march=x86-64 -mtune=generic`, `-D_FORTIFY_SOURCE=3`,
+`-fstack-protector-strong`, `-fPIE` / `-fPIC`, `-Wl,-z,relro,-z,now -pie`, and
+`-ffile-prefix-map` / `-fdebug-prefix-map` / `-fmacro-prefix-map` for
+reproducible builds.
+
+|Read-Only Kernel & Sandbox Boundary
+|No network sockets, no listeners, no telemetry, no subprocess shell commands in
+the core. Guarded graphical previews retain the host network namespace (so
+`/proc/net` remains observable) while enforcing
+`RestrictAddressFamilies=AF_UNIX` and `IPAddressDeny=any`.
+
+|Low-Memory GUI Rendering Policy
+|`synapse-monitor-gui` disables process-scoped transparent huge pages
+(`PR_SET_THP_DISABLE`), selects `QSGRendererInterface::Software`, pins Qt Quick
+Controls `Basic`, and requests generic `monospace` typography delegated to
+Fontconfig.
+
+|Presentation-Only QML Authority
+|QML must never parse JSON, discover executables, construct argv, invoke
+`QProcess`, read stderr as display data, or switch locales at runtime. Verified
+by static regex guards in `tests/gui-run.sh`.
+|===
+
+=== Organizational & Policy Constraints
+
+[cols="2,5",options="header"]
+|===
+|Constraint |Background & Enforcement
+
+|First-Party MIT Licensing & SPDX
+|First-party source, tests, build definitions, and documentation carry the MIT
+License (`LICENSE`) and `SPDX-License-Identifier: MIT` markers. Third-party
+dependencies (Qt 6, libc, system fonts) retain their own licenses and notices.
+
+|Localization Policy
+|CLI/TUI human output is deterministic `en_US` (`setlocale(LC_ALL, "C")`); JSON
+is locale-neutral; GUI embeds all 64 pinned CachyOS locales (`locales.json`
+SHA-256 verified) with explicit coverage (`productionComplete: false`).
+Localized CLI man pages remain deferred while the CLI contract is provisional.
+
+|Public Documentation Independence
+|Public product documentation describes Synapse Monitor on its own terms and
+never names proprietary behavioral-research products or copies third-party
+expression. Enforced by `tests/test_distribution.py` and review gates.
+
+|Git Flow & Separate Release Gates
+|Feature work targets `develop`; source admission does not authorize signed
+package publication, native hardware acceptance, or target deployment.
+
+|Future Graphical Plugin Standard
+|This standalone GUI is not yet compliant with the separately specified future
+Synapse shared graphical plugin contract; shipping a `.desktop` entry is not a
+plugin compliance claim.
+|===

@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: MIT
+[[section-runtime-view]]
+== Runtime View
+
+This section documents the architecturally significant runtime flows between
+the QML shell, the native C++17 adapter, and the C17 core executable.
+
+image::../../c4/images/03-runtime-stream-and-inspect.svg[C4 Runtime sequence diagram showing launch and capability handshake, bounded NDJSON stream reconciliation, synchronous local sort and column filter without restart, and single-flight PID/startTicks process inspection,width=760]
+
+=== Scenario 1: Startup, Runtime Policy & Capability Handshake
+
+1. `gui/main.cpp` disables process-scoped transparent huge pages via
+   `prctl(PR_SET_THP_DISABLE, 1)` (exiting with status `70` on kernel error),
+   sets `QSGRendererInterface::Software`, and selects Qt Quick Controls `Basic`.
+2. `MonitorTypography` applies generic `monospace` font inheritance;
+   `MonitorLocalization::initialize()` selects one pinned locale from
+   `--locale` or `LC_ALL`/`LC_MESSAGES`/`LANG`, loads embedded `en_US` as the
+   permanent base translator, loads the selected catalog (falling back to
+   `en_US` on mismatch), and sets `Qt::RightToLeft` for `ar`, `fa`, or `he`.
+3. `MonitorAdapter` discovers the sibling binary or `/usr/bin/synapse-monitor`
+   and runs `synapse-monitor describe --format json` (capped at `256 KiB`).
+4. `MonitorContracts::decodePresentation()` verifies
+   `schema == "synapse.monitor.presentation/v1"`, `readOnly == true`, all six
+   ordered views, exact allowlists, and `authority`/`privacy` all-false maps.
+   Any mismatch fails closed before streaming starts.
+
+=== Scenario 2: Bounded Live NDJSON Streaming & Virtualized Reconciliation
+
+1. `MonitorAdapter::startStream()` spawns `synapse-monitor stream --view VIEW
+   --format ndjson --sample-ms 250 --interval-ms 2000 --limit 512` (using the
+   selected interval from `{500, 1000, 2000, 5000}` ms).
+2. The core samples bounded local `/proc` and `/sys` counters (two-phase rate
+   sampling reusing verified PID/start-tick metadata without reading command
+   lines) and writes one complete JSON view object per line with
+   `stream.schema == "synapse.monitor.stream-frame/v1"` and contiguous
+   `sequence` (`0, 1, 2, ...`).
+3. `MonitorAdapter` caps each line at `2 MiB` before JSON parsing, checks exact
+   view major, sequence contiguity, interval equality, every displayed field's
+   type and bound, GPU/observed-memory arithmetic consistency, and unique
+   stable row identities (`pid:startTicks`, service `name`, startup `id`, or
+   non-zero `socketInode`; zero-inode connection rows are omitted and counted
+   as `identityUnavailable`).
+4. `MonitorRowsModel::replace()` reconciles at most `512` validated rows
+   incrementally by identity (emitting one atomic layout/data pair on recurring
+   same-cohort reorders rather than resetting the model). `DataTable.qml`
+   instantiates only visible viewport rows plus a two-row `cacheBuffer` using
+   reusable delegates.
+
+=== Scenario 3: Synchronous Local Sorting, Search & Column Filtering
+
+1. Activating a column header calls `monitorAdapter.requestSort(sortId)`,
+   verified against the view's native sort allowlist. Repeated activation
+   toggles ascending/descending order.
+2. Opening a column filter fetches finite options via
+   `columnFilterOptions(columnId)` (`<=512` entries) where each value is keyed
+   by a native-generated 64-hex opaque token; QML returns only selected tokens
+   to `setColumnFilter()`.
+3. `rebuildPresentedRows()` filters and sorts the already validated `<=512`-row
+   cohort synchronously in memory—keeping unavailable (`null`) values last in
+   both directions and breaking ties by stable row identity. The child stream
+   is never restarted, the current frame stays visible, and any open Process
+   Inspector keeps its selected identity.
+
+=== Scenario 4: Identity-Revalidated Process Inspection & Fail-Closed Recovery
+
+1. Selecting a process triggers `monitorAdapter.inspectProcess(pid, startTicks)`.
+   At most one inspection child (`synapse-monitor inspect --pid PID --format json`,
+   capped at `256 KiB`) runs at a time; a newer selection cancels the prior
+   flight.
+2. Both the C17 core and `MonitorContracts::decodeInspection()` verify that the
+   process's boot-relative `startTicks` still matches the selected row; stale
+   responses after PID reuse are discarded.
+3. On any stream framing error, schema mismatch, sequence gap, duplicate
+   identity, arithmetic failure, or stderr overflow (`>32 KiB`),
+   `MonitorAdapter::failStream()` terminates the child process and exposes only
+   a bounded generic `errorId` to QML (never raw stderr).
+4. View transitions cancel stale reclaim timers and, 400 ms after the new
+   view's first accepted frame, run `DeferredDelete`, `engine.collectGarbage()`,
+   `engine.trimComponentCache()`, and `malloc_trim(0)`. Every 30 accepted
+   frames on an active view triggers a lighter `DeferredDelete` + GC +
+   `malloc_trim(0)` pass.

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="580" viewBox="0 0 980 580" role="img" aria-label="C4 Runtime View — Startup, Bounded NDJSON Stream, Local Sort/Filter, and Process Inspection">
+  <style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+  .subtitle { font-size: 12px; fill: #475569; }
+  .lane { font-size: 12px; font-weight: 700; fill: #ffffff; }
+  .lane-sub { font-size: 9.5px; fill: #e2e8f0; }
+  .step { font-size: 10.5px; fill: #0f172a; font-weight: 600; }
+  .note { font-size: 9.5px; fill: #475569; }
+  .phase { font-size: 10px; font-weight: 700; fill: #1d4ed8; }
+</style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="arrow-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="980" height="580" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="28" y="34" class="title">C4 Runtime View — Stream Reconciliation, Local Controls &amp; Inspection</text>
+  <text x="28" y="54" class="subtitle">Exact-major capability handshake, &lt;2 MiB NDJSON frames, zero-restart sorting/filtering, and PID+startTicks inspection (arc42 §6).</text>
+
+  <!-- Swimlane headers -->
+  <rect x="44" y="76" width="186" height="46" rx="6" fill="#334155" filter="url(#shadow)"/>
+  <text x="137" y="96" text-anchor="middle" class="lane">QML Presentation</text>
+  <text x="137" y="111" text-anchor="middle" class="lane-sub">Main / DataTable / Inspector</text>
+
+  <rect x="286" y="76" width="198" height="46" rx="6" fill="#1f6fb2" filter="url(#shadow)"/>
+  <text x="385" y="96" text-anchor="middle" class="lane">MonitorAdapter (C++17)</text>
+  <text x="385" y="111" text-anchor="middle" class="lane-sub">Validation + RowsModel (&lt;=512)</text>
+
+  <rect x="540" y="76" width="186" height="46" rx="6" fill="#0f4c81" filter="url(#shadow)"/>
+  <text x="633" y="96" text-anchor="middle" class="lane">synapse-monitor (C17)</text>
+  <text x="633" y="111" text-anchor="middle" class="lane-sub">Child process via QProcess</text>
+
+  <rect x="782" y="76" width="156" height="46" rx="6" fill="#475569" filter="url(#shadow)"/>
+  <text x="860" y="96" text-anchor="middle" class="lane">/proc, /sys, Cache</text>
+  <text x="860" y="111" text-anchor="middle" class="lane-sub">Local read-only host</text>
+
+  <!-- Lifelines -->
+  <line x1="137" y1="122" x2="137" y2="528" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+  <line x1="385" y1="122" x2="385" y2="528" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+  <line x1="633" y1="122" x2="633" y2="528" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+  <line x1="860" y1="122" x2="860" y2="528" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- Phase 1: Capability Discovery -->
+  <rect x="28" y="136" width="924" height="72" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="40" y="152" class="phase">1. LAUNCH &amp; CAPABILITY HANDSHAKE (after THP disable, Software API, Basic style, launch locale)</text>
+  <line x1="385" y1="168" x2="631" y2="168" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="508" y="163" text-anchor="middle" class="step">describe --format json (&lt;=256 KiB)</text>
+  <line x1="633" y1="194" x2="387" y2="194" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arrow-ret)"/>
+  <text x="508" y="189" text-anchor="middle" class="note">presentation/v1 (6 views, allowlists, readOnly:true) — unknown major fails closed</text>
+
+  <!-- Phase 2: Bounded Live NDJSON Stream -->
+  <rect x="28" y="220" width="924" height="122" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="40" y="236" class="phase">2. BOUNDED LIVE STREAM (default 2,000 ms cadence, &lt;2 MiB full-frame NDJSON, sequence 0, 1, 2...)</text>
+  <line x1="385" y1="254" x2="631" y2="254" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="508" y="249" text-anchor="middle" class="step">stream --view processes --format ndjson --limit 512</text>
+  <line x1="633" y1="278" x2="858" y2="278" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="746" y="273" text-anchor="middle" class="note">2-phase bounded /proc + /sys sample</text>
+  <line x1="633" y1="304" x2="387" y2="304" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arrow-ret)"/>
+  <text x="508" y="299" text-anchor="middle" class="step">1 JSON object/line + stream-frame/v1 (strictly contiguous sequence)</text>
+  <line x1="385" y1="328" x2="139" y2="328" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arrow-ret)"/>
+  <text x="262" y="323" text-anchor="middle" class="note">Incremental identity reconcile (viewport ListView delegates only)</text>
+
+  <!-- Phase 3: Synchronous Local Sort & Column Filter -->
+  <rect x="28" y="354" width="924" height="62" rx="6" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="40" y="370" class="phase">3. LOCAL SORT / SEARCH / OPAQUE-TOKEN COLUMN FILTER (no child restart, no sequence reset)</text>
+  <line x1="137" y1="392" x2="383" y2="392" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="260" y="387" text-anchor="middle" class="step">requestSort(id) / setColumnFilter(col, 64-hex tokens)</text>
+  <text x="640" y="396" text-anchor="middle" class="note">Reorders validated &lt;=512-row cohort in-memory; nulls last; identity tie-break</text>
+
+  <!-- Phase 4: Identity-Revalidated Process Inspection -->
+  <rect x="28" y="428" width="924" height="96" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="40" y="444" class="phase">4. SINGLE-FLIGHT PROCESS INSPECTION &amp; MEMORY MAINTENANCE</text>
+  <line x1="137" y1="464" x2="383" y2="464" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="260" y="459" text-anchor="middle" class="step">inspectProcess(pid, startTicks)</text>
+  <line x1="385" y1="484" x2="631" y2="484" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="508" y="479" text-anchor="middle" class="step">inspect --pid PID --format json (&lt;=256 KiB)</text>
+  <line x1="633" y1="484" x2="858" y2="484" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="746" y="479" text-anchor="middle" class="note">Read status, maps, fd; revalidate startTicks</text>
+  <line x1="633" y1="510" x2="139" y2="510" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arrow-ret)"/>
+  <text x="386" y="505" text-anchor="middle" class="note">Discard if startTicks mismatch; else publish UID/GID, caps, seccomp, module basenames &amp; fd counts</text>
+
+  <text x="28" y="556" class="subtitle">Failure &amp; reclaim: framing/major/sequence/stderr (&gt;32 KiB) violations kill child and show generic error; view change (400 ms) &amp; 30-frame timer run GC + malloc_trim(0).</text>
+</svg>

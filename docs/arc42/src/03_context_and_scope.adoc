@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: MIT
+[[section-context-and-scope]]
+== Context and Scope
+
+=== Business Context
+
+Synapse Monitor runs strictly locally on a single Linux host for an
+unprivileged operator or desktop user. It observes kernel counters, local
+service/autostart metadata, optional local hardware-ID lookups, and an optional
+pre-existing root-owned memory collector cache, presenting read-only
+diagnostics in a terminal or an optional Qt 6 desktop window. It never initiates
+network connections or modifies host state.
+
+image::../../c4/images/01-system-context.svg[C4 System Context diagram showing Operator, Synapse Monitor, Wayland/X11 Compositor and Fontconfig, Optional Memory Collector Cache, Linux Kernel Pseudo-FS, and Local System Files,width=760]
+
+=== Technical Context
+
+[cols="2,2,2,2",options="header"]
+|===
+|External Partner |Input (Read / Trigger) |Output / Effect |Protocol / Boundary
+
+|Operator / Desktop User
+|CLI flags, interactive TUI keys (`1`–`6`, `S`/`G`/`C`/`L`/`T`/`Q`), GUI
+navigation, local sort/filter, process inspect selection
+|Deterministic `en_US` text/TUI, JSON/NDJSON stdout, or rendered desktop window
+|TTY / stdio / Wayland or X11 input
+
+|Linux Kernel Pseudo-FS (`/proc`, `/sys`)
+|`stat`, `meminfo`, `diskstats`, `net/dev`, `net/tcp*`/`udp*`, `PID/{stat,status,io,maps,fd}`,
+`class/drm`, `class/hwmon`, `class/thermal`, `class/block`, `class/dmi/id`
+|None (read-only observations; zero writes)
+|Bounded POSIX `open`/`openat`/`read` (4 KiB–2 MiB per file)
+
+|Local System & Session Files
+|Systemd unit files (`/etc`, `/usr/lib`, `/run`), `system.slice` cgroups, XDG
+autostart `.desktop` files, optional local `pci.ids`
+|None (read-only parsing; paths & launch args redacted)
+|Bounded POSIX file I/O (`<=64 KiB` per unit/desktop; `<=4 MiB` streaming `pci.ids`)
+
+|Optional Root-Owned Memory Collector Cache
+|Pre-existing `/var/lib/node_exporter/textfile_collector/synapse_memory.prom`
+(global i915 GEM bytes & complete process-PSS scan)
+|None (Monitor neither invokes nor controls the collector)
+|Single regular, non-writable, unchanged file (`<=128 KiB`, `<=120 s` old)
+
+|Wayland / X11 Compositor & Fontconfig
+|Session display handle, locale env (`LC_ALL`/`LC_MESSAGES`/`LANG`), resolved
+generic `monospace` font family
+|Software-rasterized Qt Quick window frames
+|Local `AF_UNIX` session socket + Fontconfig library
+|===
+
+Detailed wire contracts and machine-readable JSON schemas are documented in
+link:../../json-contracts.md[JSON Contracts],
+link:../../gui-contracts.md[Graphical Presentation Contracts], and
+<<section-appendices,Appendices>>.
