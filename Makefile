@@ -177,6 +177,8 @@ install-gui: $(GUI_BINARY)
 	install -D -m 0755 "$(GUI_BINARY)" "$(DESTDIR)$(BINDIR)/synapse-monitor-gui"
 	install -D -m 0644 data/org.synapse.Monitor.desktop \
 		"$(DESTDIR)$(DATADIR)/applications/org.synapse.Monitor.desktop"
+	install -D -m 0644 gui/plugin.json \
+		"$(DESTDIR)$(DATADIR)/synapse/plugins/synapse-monitor/plugin.json"
 	install -D -m 0644 LICENSE "$(DESTDIR)$(DATADIR)/licenses/synapse-monitor-gui/LICENSE"
 	install -D -m 0644 gui/i18n/coverage.json "$(DESTDIR)$(DATADIR)/doc/synapse-monitor-gui/catalog-coverage.json"
 	install -D -m 0644 gui/i18n/locales.json "$(DESTDIR)$(DATADIR)/doc/synapse-monitor-gui/locales.json"
