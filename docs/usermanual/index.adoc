@@ -1,0 +1,357 @@
+// SPDX-License-Identifier: MIT
+= Synapse Monitor — User Manual
+:doctype: article
+:toc: left
+:toclevels: 3
+:icons: font
+:sectlinks:
+:sectanchors:
+
+This manual explains how to build, install, run, and troubleshoot **Synapse
+Monitor** (`0.5.0-alpha.13`) in both its standalone C17 terminal interface
+(`synapse-monitor`) and its optional native Qt 6 graphical window
+(`synapse-monitor-gui`). For system architecture, C4 views, and ADRs, see
+link:../arc42/arc42-template.adoc[Architecture Documentation (arc42)].
+
+== Read-Only Safety Guarantee
+
+Synapse Monitor is strictly **inspection-only**:
+
+* It never terminates, signals, suspends, renices, or dumps processes.
+* It never starts, stops, enables, or edits systemd services or XDG startup
+  entries.
+* It never opens IPv4/IPv6 network sockets, listens on ports, terminates
+  connections, or sends telemetry.
+* It never exposes process command lines, environment variables, full
+  executable/unit paths, descriptor targets, host names, machine IDs, or
+  hardware serial numbers.
+
+== Build & Installation
+
+=== Prerequisites
+
+* **CLI / TUI Core:** GCC or Clang (C17), Linux/POSIX headers, GNU Make.
+* **Optional GUI:** C++17 compiler and Qt 6 SDK (`Qt6Core`, `Qt6Gui`, `Qt6Qml`,
+  `Qt6Quick`, `Qt6QuickControls2`, `Qt6Test`, `moc`, `rcc`, `lrelease6`).
+
+=== Build & Test
+
+[source,bash]
+----
+# Build and run all applicable tests (auto-detects Qt 6 SDK)
+make clean all test
+
+# Build core CLI/TUI only (never probes Qt)
+make BUILD_GUI=0 clean cli
+
+# Require Qt 6 GUI build (fails closed if SDK is missing)
+make BUILD_GUI=1 clean all
+----
+
+=== Disjoint Installation Targets
+
+[source,bash]
+----
+# Core-only payload (no GUI binary, Qt dependency, or desktop entry)
+make BUILD_GUI=0 DESTDIR=/path/to/stage install-cli
+
+# GUI-only payload (requires the exact matching core version/release)
+make BUILD_GUI=1 DESTDIR=/path/to/stage install-gui
+----
+
+== Command-Line Interface (`synapse-monitor`)
+
+Human-readable CLI and TUI output is always deterministic `en_US`, regardless
+of session locale (`LC_ALL`, `LC_MESSAGES`, `LANG`). JSON and NDJSON outputs
+are locale-neutral and use fixed SI/binary units (`milli-percent`, `bytes`,
+`bytes-per-second`, `millidegrees-celsius`, `hertz`, `microwatts`, `rpm`,
+`seconds`).
+
+=== Subcommands
+
+[cols="2,4",options="header"]
+|===
+|Command |Purpose
+
+|`synapse-monitor snapshot [options]`
+|Emit one read-only snapshot in `text` (default) or `json` format for any of
+the six views (`processes`, `performance`, `services`, `startup`,
+`connections`, `information`).
+
+|`synapse-monitor watch [options]`
+|Start the live interactive terminal UI with keyboard navigation, live
+filtering, sorting, grouping, layout, and theme cycling.
+
+|`synapse-monitor stream [options]`
+|Emit continuous (or `--iterations 1..1000000`) bounded `<2 MiB` full-frame
+`application/x-ndjson` lines (`--format ndjson`, default for `stream`).
+
+|`synapse-monitor describe [--format json]`
+|Emit the `synapse.monitor.presentation/v1` capability catalogue listing views,
+schemas, allowed sort/group/column identifiers, bounds, and read-only authority.
+
+|`synapse-monitor inspect --pid PID [--format text\|json]`
+|Inspect a single process by PID (with internal `pid + startTicks` revalidation)
+for numeric UID/GID arrays, capability masks, seccomp/no-new-privileges flags,
+unique module basenames, and open descriptor/socket counts.
+|===
+
+=== Common CLI Examples
+
+[source,bash]
+----
+# Default Processes text snapshot
+synapse-monitor snapshot
+
+# Performance view as exact-major JSON (synapse.monitor.performance/v2)
+synapse-monitor snapshot --view performance --format json
+
+# Services sorted by startup state
+synapse-monitor snapshot --view services --sort startup
+
+# Startup Apps filtered by printable-ASCII substring (<=64 bytes)
+synapse-monitor snapshot --view startup --filter portal
+
+# Connections sorted by local endpoint
+synapse-monitor snapshot --view connections --sort local
+
+# Non-identifying host & hardware Information
+synapse-monitor snapshot --view information
+
+# Bounded NDJSON live stream (750 ms interval, 5 iterations)
+synapse-monitor stream --view performance --format ndjson \
+  --interval-ms 750 --iterations 5
+
+# Read-only process inspection (JSON)
+synapse-monitor inspect --pid 1234 --format json
+
+# Machine-readable GUI capability discovery
+synapse-monitor describe --format json
+----
+
+=== Key CLI Options & Bounds
+
+* `--view processes|performance|services|startup|connections|information`
+* `--format text|json|ndjson` (`ndjson` is valid for `stream` only)
+* `--sort ID` — reviewed view-appropriate column ID (unknown IDs fail closed)
+* `--group class|name|none` — Processes view only
+* `--columns LIST` — comma-separated reviewed columns for the selected table
+* `--theme default|contrast|mono` and `--layout dense|balanced|wide`
+* `--filter TEXT` — printable ASCII, at most 64 bytes
+* `--limit 1..512`, `--sample-ms 100..2000`, `--interval-ms 250..10000`,
+  `--iterations 1..1000000`
+
+=== Interactive `watch` Keys
+
+[cols="1,4",options="header"]
+|===
+|Key |Action
+
+|`1`–`6` or `Tab`
+|Switch directly to view 1–6 or advance to the next view.
+
+|Type text or `/`
+|Filter the active table view (printable ASCII, up to 64 bytes).
+
+|`S` / `G` / `C`
+|Cycle reviewed sorting, grouping (Processes), and column sets.
+
+|`L` / `T`
+|Cycle layout (`dense`, `balanced`, `wide`) and terminal theme (`default`,
+`contrast`, `mono`).
+
+|`Q`
+|Quit cleanly.
+|===
+
+== Graphical Application (`synapse-monitor-gui`)
+
+Launch from your application menu (**Synapse Monitor**, desktop ID
+`org.synapse.Monitor`) or from a terminal:
+
+[source,bash]
+----
+# Default launch (opens Processes view at 2,000 ms refresh cadence)
+synapse-monitor-gui
+
+# Open directly to Performance view with an explicit pinned locale
+synapse-monitor-gui --view performance --locale it_IT
+----
+
+=== Top Bar, Navigation & Refresh Cadence
+
+* **View switcher:** Use the left sidebar (horizontal strip when window width
+  `< 920 px`) or press number keys `1`–`6` to switch views.
+* **Connection badge:** Shows **Live** once the capability handshake succeeds
+  and frames arrive, or **Connecting** during startup.
+* **Refresh interval selector:** Choose from the reviewed finite allowlist:
+  `500 ms`, `1000 ms`, `2000 ms` (default), or `5000 ms`.
+
+=== View 1: Processes
+
+Displays top-level **CPU**, **Memory**, unified **GPU** (separate utilization
+and memory values), **Disk**, and **Network** summary cards above a virtualized
+process table (`<=512` validated rows).
+
+* **Columns:** Name, Class (`application`/`system`/`kernel`), PID, UID, State,
+  Threads, CPU, Memory, Read, and Write.
+* **Grouping & search:** Switch grouping (`class`, `name`, `none`) or type in
+  the search field to filter loaded rows locally.
+* **Read-only Process Inspector:** Activate any process row to open the side
+  inspector panel showing PID, boot-relative start ticks, numeric UID/GID
+  arrays, `NoNewPrivileges` and `Seccomp` state, Effective/Permitted/Bounding
+  capability masks, descriptor and socket counts, and unique mapped module
+  basenames (without full paths, addresses, command lines, or environments).
+
+// TODO: capture screenshot of Processes view with summary cards and virtualized table (desktop Wayland/X11 session)
+// TODO: capture screenshot of read-only Process Inspector drawer open beside Processes table
+
+=== View 2: Performance
+
+Provides detailed live resource graphs (`60`-sample oldest-first sparklines
+where unavailable samples appear as gaps, distinct from measured zero):
+
+* **CPU & Logical Processors:** Aggregate utilization and per-`cpuN` activity.
+* **Memory & Observed Footprint:** Kernel RAM used/available and physical
+  capacity remain separate. When a fresh validated root-owned
+  `synapse_memory.prom` collector proves both a complete process-PSS scan and
+  global i915 GEM allocation, the top memory card displays the checked decimal
+  sum (`processPssBytes + sharedGpuBytes`) labelled as observed footprint.
+* **Unified GPU Summary & Per-GPU Detail:** Inventories up to 16 GPUs with PCI
+  vendor/device IDs, driver, optional local `pci.ids` model label, and
+  independently nullable utilization, driver-reported VRAM or shared GEM bytes,
+  dedicated GPU temperature (never inferred from CPU package), core/memory
+  clocks, power/cap, and fan RPM.
+* **Thermals, Fans, Disks & Network:** Classified temperature rows (`cpu-package`,
+  `cpu-core`, `gpu`, `storage`, `battery`, `system`, `other`) with optional
+  max/critical thresholds, general fan RPM rows, per-physical-disk read/write
+  rates, and per-interface non-loopback RX/TX rates.
+
+// TODO: capture screenshot of Performance view showing CPU, Memory/Observed Footprint, unified GPU card, sparklines, and thermal/fan details
+
+=== View 3: Services
+
+Lists up to 512 rendered systemd units read directly from local unit roots and
+`system.slice` cgroups without D-Bus or service-control authority.
+
+* **Columns:** Name, Description, Status (`active`/`inactive`), Startup
+  (`enabled`/`disabled`/`static`/`masked`), PID, User, and redacted Executable
+  basename.
+
+// TODO: capture screenshot of Services view showing systemd status, startup state, and redacted executable labels
+
+=== View 4: Startup Apps
+
+Lists bounded XDG autostart entries from system and user autostart directories
+(user entries override matching system IDs).
+
+* **Columns:** Name, Publisher (or `unavailable`), Status, Type, semantic
+  Location (`system`/`user autostart`), and redacted Command basename (launch
+  arguments and full paths are never shown).
+
+// TODO: capture screenshot of Startup Apps view showing semantic locations and redacted command labels
+
+=== View 5: Connections
+
+Decodes host `/proc/net` TCP and UDP tables and correlates non-zero socket
+inodes against bounded `/proc/PID/fd` observations without opening any network
+socket.
+
+* **Columns:** Protocol, Local endpoint, Remote endpoint, State, PID, and
+  Process name.
+* Transient kernel rows with inode `0` cannot satisfy stable row identity and
+  are omitted from the table while accounted for in coverage metadata
+  (`identityUnavailable`).
+
+// TODO: capture screenshot of Connections view showing TCP/UDP endpoints and correlated PID/process names
+
+=== View 6: Information
+
+Presents non-identifying host metadata cards: Operating System, Kernel and
+Architecture, System Vendor/Model and Processor, Physical Memory, Uptime since
+boot, and Firmware Vendor/Version/Date. Host names, machine IDs, and serial
+numbers are intentionally omitted.
+
+// TODO: capture screenshot of Information view showing OS, hardware, memory, uptime, and firmware cards
+
+=== Sorting & Per-Column Filtering (All Table Views)
+
+Every visible column in **Processes**, **Services**, **Startup Apps**, and
+**Connections** supports immediate local sorting and per-column value filtering:
+
+1. **Header sort:** Click (or press `Enter` on) any column header to sort
+   immediately in the native model without restarting the stream or blanking
+   the view. Activate the same header again to toggle ascending/descending
+   order. Unavailable (`—`) values always stay last, and stable row identity
+   breaks ties deterministically.
+2. **Per-column filter popup:** Open a column's filter control to search finite
+   values present in the loaded cohort (`<=512` rows), toggle **Select All** /
+   **Select None**, and apply or clear filters. Active Process Inspector
+   selection stays intact while rows reorder or filter.
+
+// TODO: capture screenshot of DataTable header sort indicator and per-column value filter popup
+
+== Launch-Time Localization
+
+There is intentionally **no in-window language switcher**. `synapse-monitor-gui`
+selects one pinned catalog once before QML loads:
+
+1. Explicit `--locale <id>` option if provided.
+2. Otherwise the first non-empty environment variable in order: `LC_ALL`,
+   `LC_MESSAGES`, `LANG`.
+3. Accepted values match the 64 pinned Synapse locale IDs (hyphen or underscore,
+   optional `.UTF-8`/`.utf8`), their Qt canonical names, or six base aliases:
+   `en` -> `en_US`, `it` -> `it_IT`, `cs` -> `cs_CZ`, `fi` -> `fi_FI`,
+   `tr` -> `tr_TR`, `pt` -> `pt_PT`.
+4. Unknown or malformed locale strings fall back safely to `en_US`.
+5. **RTL layout mirroring:** Selecting `ar`, `fa`, or `he` enables
+   `Qt::RightToLeft` mirroring automatically before window creation.
+
+NOTE: In `0.5.0-alpha.13`, `en_US` and `it_IT` contain authored translations
+(`157` messages each). The other 62 embedded catalogs intentionally contain
+explicit English development fallback copy (`productionComplete: false` in
+`gui/i18n/coverage.json`).
+
+== Troubleshooting
+
+[cols="2,4",options="header"]
+|===
+|Symptom |Cause & Resolution
+
+|`BUILD_GUI=1` fails during build
+|One or more Qt 6 development packages (`Qt6Core`, `Qt6Gui`, `Qt6Qml`,
+`Qt6Quick`, `Qt6QuickControls2`, `Qt6Test`, `moc`, `rcc`, `lrelease6`) are
+missing. Install the Qt 6 SDK or build core-only with `make BUILD_GUI=0 cli`.
+
+|Integrated GPU memory or observed memory footprint shows `—` / `Shared`
+|Monitor does not escalate privileges to inspect kernel GEM allocations or
+other users' PSS. Those fields populate only when an external root-owned
+collector maintains a fresh (`<=120 s`), regular, non-world-writable,
+`<=128 KiB` `/var/lib/node_exporter/textfile_collector/synapse_memory.prom`
+with a complete process-PSS scan. Absence is expected on unconfigured hosts.
+
+|Integrated GPU temperature shows `—`
+|Expected when the GPU driver exposes no dedicated GPU thermal sensor. Synapse
+Monitor never substitutes CPU-package temperature for an integrated GPU.
+
+|Connections view is empty in a sandboxed preview
+|Verify the preview does **not** use `PrivateNetwork=yes`, which hides host
+`/proc/net`. Retain the host network namespace while enforcing
+`RestrictAddressFamilies=AF_UNIX` and `IPAddressDeny=any`.
+
+|GUI exits with status `2` when passing `--backend`
+|Normal operation only allows the sibling binary or `/usr/bin/synapse-monitor`.
+Absolute `--backend` overrides are restricted to isolated qualification with
+`SYNAPSE_MONITOR_ALLOW_TEST_BACKEND=1`.
+
+|GUI displays a generic stream error banner
+|The native adapter terminated the stream child fail-closed after a framing,
+schema-major, sequence, identity, arithmetic, or `>32 KiB` stderr violation.
+Verify that `synapse-monitor` and `synapse-monitor-gui` are from the exact same
+version/release.
+
+|GUI displays English despite setting a non-Italian locale
+|In `0.5.0-alpha.13`, only `en_US` and `it_IT` are authored; the remaining 62
+pinned catalogs are explicit English development fallbacks. Check
+`--locale` syntax if `it_IT` fell back to `en_US`.
+|===

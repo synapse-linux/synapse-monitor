@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: MIT
+[[section-deployment-view]]
+== Deployment View
+
+=== Infrastructure & Packaging Topology
+
+Synapse Monitor deploys strictly locally onto a single x86-64 Synapse Linux
+host as an unprivileged user tool—never as a network service or privileged
+daemon. `Makefile` provides disjoint split installation payloads so headless
+images install only the C17 core while desktop installations add the optional
+Qt 6 frontend.
+
+image::../../c4/images/04-deployment.svg[C4 Deployment diagram showing Synapse Linux x86-64 host, guarded AF_UNIX sandbox banner, disjoint install-cli and install-gui payloads, read-only kernel/host roots, optional root-owned collector cache, and user graphical session,width=760]
+
+=== Split Payload Mapping
+
+[cols="2,3,3",options="header"]
+|===
+|Install Target |Installed Artifacts |Runtime Dependencies & Invariants
+
+|`make BUILD_GUI=0 install-cli`
+|`/usr/bin/synapse-monitor`,
+`/usr/share/synapse-monitor/schemas/{presentation-v1,stream-frame-v1}.schema.json`,
+`/usr/share/doc/synapse-monitor/{README,CHANGELOG,architecture,json-contracts,gui-contracts,requirements,view-coverage}.md`,
+`/usr/share/licenses/synapse-monitor/LICENSE`
+|Standard Linux libc only; zero Qt libraries, no desktop entry, no service
+unit, no collector, no user state. `BUILD_GUI=0` never probes Qt tools.
+
+|`make BUILD_GUI=1 install-gui`
+|`/usr/bin/synapse-monitor-gui` (with embedded QML and 64 `.qm` catalogs),
+`/usr/share/applications/org.synapse.Monitor.desktop`,
+`/usr/share/doc/synapse-monitor-gui/{catalog-coverage.json,locales.json,localization.md}`,
+`/usr/share/licenses/synapse-monitor-gui/LICENSE`
+|Requires the exact matching `synapse-monitor` core version/release plus Qt 6
+runtime (`Core`, `Gui`, `Qml`, `Quick`, `QuickControls2`) and Fontconfig.
+Installs no collector, autostart, or user state.
+|===
+
+=== Guarded Preview Sandbox & Optional Collector Trust Boundary
+
+* **Host network namespace without IP authority:** Because connection inventory
+  reads host `/proc/net` tables and correlates host `/proc/PID/fd` socket
+  inodes, running under `PrivateNetwork=yes` empties `/proc/net`. Guarded
+  previews therefore retain the host network namespace while enforcing
+  `RestrictAddressFamilies=AF_UNIX` and `IPAddressDeny=any`, allowing local
+  Wayland/X11 session sockets while denying all IPv4/IPv6 socket creation.
+* **Optional collector cache:** Neither payload installs or invokes the
+  privileged memory collector. If `/var/lib/node_exporter/textfile_collector/synapse_memory.prom`
+  exists and passes strict ownership, mode, regular single-link, size
+  (`<=128 KiB`), age (`<=120 s`), unchanged-read, and unique-integer
+  validation, the core consumes its global i915 GEM and complete process-PSS
+  metrics; otherwise those fields stay independently unavailable (`null`).
+* **Release gate separation:** Source integration on `develop` does not
+  constitute signed package publication, native Wayland/hardware acceptance, or
+  permission to deploy; see link:../../source-status.md[Alpha 13 Source Status]
+  in <<section-appendices,Appendices>>.

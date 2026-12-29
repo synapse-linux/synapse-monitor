@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="580" viewBox="0 0 980 580" role="img" aria-label="C4 Containers and Building Blocks — Synapse Monitor">
+  <style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+  .subtitle { font-size: 12px; fill: #475569; }
+  .box-title { font-size: 12.5px; font-weight: 700; fill: #ffffff; }
+  .box-sub { font-size: 10px; fill: #e2e8f0; }
+  .group-label { font-size: 11px; font-weight: 700; fill: #334155; letter-spacing: 0.4px; }
+  .edge-label { font-size: 10px; fill: #334155; }
+</style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="980" height="580" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="28" y="34" class="title">C4 Containers &amp; Internal Layers — Synapse Monitor</text>
+  <text x="28" y="54" class="subtitle">Autonomous C17 core and optional presentation-only Qt 6 GUI separated by exact-major JSON/NDJSON pipes (arc42 §5).</text>
+
+  <!-- Container 1: C17 Core -->
+  <rect x="28" y="82" width="430" height="444" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="44" y="104" class="group-label">CONTAINER: synapse-monitor (C17 Core Executable)</text>
+
+  <rect x="52" y="120" width="382" height="68" rx="8" fill="#1f6fb2" filter="url(#shadow)"/>
+  <text x="243" y="144" text-anchor="middle" class="box-title">CLI &amp; Argument Gate (main.c, cli.c)</text>
+  <text x="243" y="160" text-anchor="middle" class="box-sub">snapshot | watch | stream | describe | inspect; LC_ALL=C;</text>
+  <text x="243" y="174" text-anchor="middle" class="box-sub">closed enum allowlists &amp; fail-closed bounds</text>
+
+  <rect x="52" y="212" width="182" height="84" rx="8" fill="#2563eb" filter="url(#shadow)"/>
+  <text x="143" y="236" text-anchor="middle" class="box-title">Probe (probe.c)</text>
+  <text x="143" y="252" text-anchor="middle" class="box-sub">/proc, /sys, DRM, hwmon,</text>
+  <text x="143" y="266" text-anchor="middle" class="box-sub">stack-buffered stat/io,</text>
+  <text x="143" y="280" text-anchor="middle" class="box-sub">optional collector cache</text>
+
+  <rect x="252" y="212" width="182" height="84" rx="8" fill="#2563eb" filter="url(#shadow)"/>
+  <text x="343" y="236" text-anchor="middle" class="box-title">Inventory (inventory.c)</text>
+  <text x="343" y="252" text-anchor="middle" class="box-sub">systemd units, XDG startup,</text>
+  <text x="343" y="266" text-anchor="middle" class="box-sub">/proc/net socket inodes,</text>
+  <text x="343" y="280" text-anchor="middle" class="box-sub">DMI info &amp; PID inspection</text>
+
+  <rect x="52" y="320" width="382" height="72" rx="8" fill="#1d4ed8" filter="url(#shadow)"/>
+  <text x="243" y="344" text-anchor="middle" class="box-title">Report &amp; Views (report.c, views.c)</text>
+  <text x="243" y="360" text-anchor="middle" class="box-sub">PID+startTicks delta correlation, 60-sample ring history,</text>
+  <text x="243" y="374" text-anchor="middle" class="box-sub">path/cmdline redaction, deterministic grouping/sorting (&lt;=512 rows)</text>
+
+  <rect x="52" y="416" width="382" height="88" rx="8" fill="#0f4c81" filter="url(#shadow)"/>
+  <text x="243" y="440" text-anchor="middle" class="box-title">Presentation &amp; TUI (render.c, presentation.c, tui.c)</text>
+  <text x="243" y="456" text-anchor="middle" class="box-sub">Deterministic en_US text &amp; interactive watch (keys 1-6, S/G/C/L/T/Q);</text>
+  <text x="243" y="470" text-anchor="middle" class="box-sub">presentation/v1 JSON, view schemas, &lt;2 MiB NDJSON stream-frame/v1;</text>
+  <text x="243" y="484" text-anchor="middle" class="box-sub">nullable availability (null != 0), blocking backpressure</text>
+
+  <!-- Container 2: Qt 6 GUI -->
+  <rect x="522" y="82" width="430" height="444" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="538" y="104" class="group-label">CONTAINER: synapse-monitor-gui (Optional Qt 6 / QML Shell)</text>
+
+  <rect x="546" y="120" width="382" height="76" rx="8" fill="#0f766e" filter="url(#shadow)"/>
+  <text x="737" y="144" text-anchor="middle" class="box-title">Bootstrap &amp; Runtime Policy (main.cpp, typography.cpp)</text>
+  <text x="737" y="160" text-anchor="middle" class="box-sub">PR_SET_THP_DISABLE, Software graphics API, Basic controls style,</text>
+  <text x="737" y="174" text-anchor="middle" class="box-sub">generic monospace font, view-switch reclaim &amp; 30-frame GC/malloc_trim</text>
+
+  <rect x="546" y="216" width="382" height="72" rx="8" fill="#0d9488" filter="url(#shadow)"/>
+  <text x="737" y="240" text-anchor="middle" class="box-title">Localization Owner (localization.cpp, locales.inc, 64 .qm)</text>
+  <text x="737" y="256" text-anchor="middle" class="box-sub">Launch-only pinned locale selection (en_US + it_IT authored, 62 fallback);</text>
+  <text x="737" y="270" text-anchor="middle" class="box-sub">permanent en_US base translator; RTL mirroring for ar, fa, he</text>
+
+  <rect x="546" y="308" width="382" height="92" rx="8" fill="#1f6fb2" filter="url(#shadow)"/>
+  <text x="737" y="332" text-anchor="middle" class="box-title">Native Adapter &amp; Rows Model (monitor_adapter.cpp)</text>
+  <text x="737" y="348" text-anchor="middle" class="box-sub">Sibling/installed core discovery, fixed argv QProcess ownership, &lt;2 MiB</text>
+  <text x="737" y="362" text-anchor="middle" class="box-sub">exact-major/sequence/identity validation, &lt;=512-row incremental model,</text>
+  <text x="737" y="376" text-anchor="middle" class="box-sub">synchronous local sort &amp; opaque 64-hex token per-column filters</text>
+
+  <rect x="546" y="420" width="382" height="84" rx="8" fill="#334155" filter="url(#shadow)"/>
+  <text x="737" y="444" text-anchor="middle" class="box-title">Presentation-Only QML Views (gui/qml/*.qml via qrc)</text>
+  <text x="737" y="460" text-anchor="middle" class="box-sub">Main, Processes, Performance, Inventory, Information, ProcessInspector,</text>
+  <text x="737" y="474" text-anchor="middle" class="box-sub">virtualized DataTable (reuseItems), GpuSummaryCard, Sparkline;</text>
+  <text x="737" y="488" text-anchor="middle" class="box-sub">zero JSON parsing, zero argv/paths, zero mutation controls</text>
+
+  <!-- Internal arrows C17 -->
+  <line x1="143" y1="188" x2="143" y2="210" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <line x1="343" y1="188" x2="343" y2="210" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <line x1="143" y1="296" x2="143" y2="318" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <line x1="343" y1="296" x2="343" y2="318" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <line x1="243" y1="392" x2="243" y2="414" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <!-- Internal arrows GUI -->
+  <line x1="737" y1="196" x2="737" y2="214" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <line x1="737" y1="288" x2="737" y2="306" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <line x1="737" y1="400" x2="737" y2="418" stroke="#1d4ed8" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+
+  <!-- Cross-container IPC pipe -->
+  <line x1="546" y1="354" x2="436" y2="450" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <rect x="444" y="388" width="96" height="32" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="492" y="401" text-anchor="middle" class="edge-label">Fixed-argv pipe</text>
+  <text x="492" y="414" text-anchor="middle" class="edge-label">JSON / NDJSON</text>
+
+  <text x="28" y="556" class="subtitle">Status: Implemented (0.5.0-alpha.13). C17 core has zero libsynapse-core or Qt dependencies; GUI embeds all QML and 64 .qm catalogs via Qt RCC.</text>
+</svg>

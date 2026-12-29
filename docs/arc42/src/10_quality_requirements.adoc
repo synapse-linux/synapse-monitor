@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: MIT
+[[section-quality-requirements]]
+== Quality Requirements
+
+=== Quality Tree
+
+Structured along ISO/IEC 25010 characteristics prioritized for a local read-only
+system inspector:
+
+[source,text]
+----
+Synapse Monitor Quality (ISO/IEC 25010)
+├── Security & Privacy
+│   ├── Zero mutation authority (no kill/signal/service/startup/network control)
+│   ├── Secret & path redaction (no cmdline/env/paths/hostnames/serials)
+│   └── Fail-closed untrusted input & collector validation (<=128 KiB, <=120 s)
+├── Performance Efficiency
+│   ├── Bounded sampling & <=512-row virtualized viewport (reuseItems: true)
+│   ├── Low sustained GUI CPU (<4% of 1 logical CPU at 2,000 ms)
+│   └── Low sustained GUI PSS (<64 MiB over 30 s; THP disabled; GC + malloc_trim)
+├── Reliability & Functional Suitability
+│   ├── Exact-major JSON/NDJSON contract & contiguous sequence validation
+│   ├── PID+startTicks identity reconciliation & stale inspection discard
+│   └── Explicit null-vs-zero hardware availability (zero inferred iGPU temp)
+├── Compatibility & Portability
+│   ├── Autonomous C17 CLI/TUI (zero Qt / libsynapse-core dependencies)
+│   ├── Disjoint install-cli / install-gui split packaging (x86-64 baseline)
+│   └── Deterministic en_US CLI + 64 pinned embedded GUI .qm catalogs (RTL ready)
+└── Maintainability & Verifiability
+    ├── Strict GCC/Clang -Werror, ASan/UBSan, static analyzer & hardening gates
+    └── Deterministic normal/hostile fixture suites & zero-diagnostic QML checks
+----
+
+=== Quality Scenarios
+
+[cols="2,3,3,3",options="header"]
+|===
+|Category |Stimulus & Environment |Expected Response |Measure
+
+|Security & Privacy
+|Core scans processes, systemd units, XDG startup files, `/proc/net`, DMI, or
+explicit `inspect --pid` on hostile/normal fixture roots.
+|Zero command lines, environments, full executable/unit paths, descriptor
+targets, host names, or serial numbers are emitted; no sockets or subprocesses
+are opened.
+|`tests/run.sh` passes all view, redaction, and hostile-fixture assertions;
+`tests/gui-run.sh` static QML scan finds `0` forbidden patterns (`QProcess`,
+`argv`, `/usr/bin`, `shell`).
+
+|Security & Integrity (Collector)
+|Optional `synapse_memory.prom` is symlinked, world-writable, `>128 KiB`,
+`>120 s` stale, mutated mid-read, has duplicate metrics, or omits complete PSS.
+|Core rejects the cache fail-closed and reports shared GPU memory / observed
+footprint independently as `null` (`unavailable`) without falling back to RAM
+or `Shmem`.
+|`tests/run.sh` hostile collector suite and `build/test-gui-adapter` reject all
+invalid collector and arithmetic states with `0` uncaught faults.
+
+|Reliability (Contract & Identity)
+|Stream emits wrong schema major, line `>2 MiB`, sequence gap, duplicate row
+identity, zero-inode connection, or inspection response with mismatched
+`startTicks`.
+|Adapter terminates child and surfaces a generic `errorId` (stream), omits
+zero-inode rows into `identityUnavailable`, or discards stale inspection
+payloads cleanly.
+|`build/test-gui-adapter` passes 100% of contract, sequence, identity,
+null-vs-zero, and stale-inspection test cases.
+
+|Performance Efficiency (CPU & Memory)
+|Visible GUI Processes view runs over a real host process cohort at default
+`2,000 ms` cadence with up to `512` validated rows, plus full six-view
+traversal.
+|Virtualized `DataTable` reuses viewport delegates (`cacheBuffer: rowHeight * 2`),
+reorders locally without restarting the stream, and reclaims destroyed view
+memory after transitions and every 30 frames.
+|Target physical budget: `<4%` of one logical CPU and `<64 MiB` PSS sustained
+over 30 s (`MON-075`); `qmltestrunner` (`tests/tst_data_table.qml`) and
+`tests/gui-run.sh` pass with `0` QML warnings or binding loops.
+
+|Compatibility & Packaging
+|Build is invoked with `BUILD_GUI=0` on a headless host or with invalid
+`BUILD_GUI` values; informative CLI commands run across all 64 pinned locales.
+|`BUILD_GUI=0` never invokes `qmake6` or `pkg-config`; invalid modes fail
+closed; CLI `--version`, `--help`, and `describe --format json` remain
+byte-identical and write zero user state.
+|`python3 -B tests/test_distribution.py` and
+`python3 -B tests/test_cli_locales.py` pass across `C` + all `64` pinned
+locales with `0` files written to `$HOME`.
+
+|Localization & Catalog Integrity
+|A catalog is modified with an unfinished entry, altered placeholder (`%99`),
+missing file, tampered `locales.json` hash, unknown QML `qsTrId`, or
+falsified fallback count.
+|Validation fails closed before packaging or build completion; runtime rejects
+malformed launch locales to `en_US` and mirrors `ar`/`fa`/`he`.
+|`python3 -B tools/catalogs.py --check`,
+`python3 -B tests/test_catalog_validation.py`, `build/test-localization`, and
+`python3 -B tests/localization-fixtures.py` pass 100%.
+|===

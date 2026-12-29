@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: MIT
+[[section-concepts]]
+== Crosscutting Concepts
+
+=== Read-Only Authority & Privacy Redaction
+
+* **No destructive paths:** Process signals, killing, renicing, core dumps,
+  service control, startup editing, cgroup/mount changes, firewall/connection
+  termination, subprocess shells, and outbound network sockets are absent from
+  both executables. Every JSON contract carries constant `readOnly: true` and
+  all-false `authority` / `privacy` blocks.
+* **Redaction at source:** Routine process sampling never reads `/proc/PID/cmdline`.
+  Systemd units and XDG autostart entries are reduced to bounded executable
+  basenames plus explicit redaction markers and semantic `system|user autostart`
+  scopes; raw `Exec` lines, unit paths, mapping addresses, descriptor targets,
+  environment variables, host names, machine IDs, and hardware serial numbers
+  are discarded before serialization.
+* **PID-reuse safety:** Process rates and explicit inspections bind rows to
+  `(pid, startTicks)`. Both the core and native adapter revalidate `startTicks`
+  and discard stale inspection responses.
+
+=== Bounded Resource & Input Limits
+
+Every file read, directory traversal, buffer, and IPC frame is compile-time
+bounded (`src/monitor.h`, `gui/monitor_adapter.h`):
+
+[cols="3,2",options="header"]
+|===
+|Resource / Input |Hard Bound
+
+|Numeric `/proc` process directories / rendered rows
+|`32,768` scanned / `512` rendered
+
+|Logical CPUs / Services / Connections / Startup items
+|`4,096` / `4,096` / `4,096` / `1,024`
+
+|GPUs / Temperature rows / Fan rows / hwmon devices / Channels per class
+|`16` / `256` / `128` / `256` / `32`
+
+|Inspection unique module basenames / descriptor links
+|`512` / `8,192` (`131,072` total fd links across connection scan)
+
+|Per-file read limits (`stat`, `status`/`io`, units/desktop, `net`, `maps`, `pci.ids`, collector)
+|`32 KiB`–`2 MiB` (`4 MiB` streaming `pci.ids`; `128 KiB` collector)
+
+|Stream line / Describe & Inspect docs / Adapter stderr / Filter text
+|`2 MiB` / `256 KiB` / `32 KiB` / `64` printable ASCII bytes
+
+|Sample duration / Refresh interval / Performance history
+|`100`–`2,000 ms` / `250`–`10,000 ms` (GUI allowlist: `500`, `1000`, `2000`, `5000 ms`) / `60` samples
+|===
+
+=== Explicit Availability (`null` vs `0`) & Observed Memory Accounting
+
+* **No fabricated zeroes or inferred sensors:** Unavailable numeric metrics are
+  JSON `null` (rendered as `—` or a sparkline gap), never `0`. Integrated GPU
+  temperature is never inferred from CPU-package or generic thermal-zone
+  sensors.
+* **Honest GPU memory & additive observed footprint:** Dedicated driver VRAM
+  counters carry `memorySource: "driver-sysfs"` and `memoryKind:
+  "driver-reported-vram"`. Integrated i915 shared memory carries
+  `memoryKind: "shared"`, `memoryTotalBytes: null`, and
+  `memoryOverlapsSystemRam: true`. Only when one fresh validated root-owned
+  `synapse_memory.prom` proves both a complete untruncated process-PSS scan and
+  global i915 GEM allocation does the core emit
+  `observedFootprintBytes = processPssBytes + sharedGpuBytes`
+  (`observedFootprintAccounting: "process-pss-plus-global-i915-gem"`,
+  `observedFootprintComponentsMayOverlap: true`), which `PerformanceView.qml`
+  formats in decimal units alongside separate kernel-used and physical-capacity
+  figures. `MonitorAdapter` rejects inconsistent arithmetic or unapproved
+  combinations fail-closed.
+
+=== Localization & Typography
+
+* **CLI/TUI:** `setlocale(LC_ALL, "C")` guarantees deterministic `en_US` output
+  and byte-identical informative contracts across all 64 pinned locale
+  environments.
+* **GUI:** Exactly 64 pinned `.ts` catalogs (`157` `synapse.monitor.*` IDs
+  each) compile with `lrelease6 -fail-on-unfinished -fail-on-invalid` into
+  embedded Qt resources. `en_US` and `it_IT` are authored; 62 retain explicit
+  English fallback (`coverage.json`, `productionComplete: false`). Selection
+  happens once at launch with permanent `en_US` base fallback and RTL layout
+  mirroring for `ar`, `fa`, and `he`. Typography requests generic `monospace`
+  resolved by Fontconfig without coupling fonts to color themes.
+
+=== Build Hardening & Testability
+
+* **Reproducible hardened binaries:** `-O2 -g`, `-D_FORTIFY_SOURCE=3`,
+  `-fstack-protector-strong`, `-fPIE`/`-fPIC`, `-Wl,-z,relro,-z,now -pie`,
+  `-march=x86-64 -mtune=generic`, and `-f*-prefix-map` path normalization.
+* **Isolated test roots & backends:** Synthetic `/proc`–`/var` fixture roots
+  require `SYNAPSE_MONITOR_ALLOW_TEST_ROOTS=1` and component-normalized
+  absolute paths; GUI `--backend` overrides and six-view memory cycling require
+  `SYNAPSE_MONITOR_ALLOW_TEST_BACKEND=1`.

@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: MIT
+include::config.adoc[]
+
+= Synapse Monitor — Architecture Documentation
+:revnumber: 0.5.0-alpha.13
+:revdate: 2026-04-04
+:revremark: arc42 template 8.2 (develop@2fbbe1a)
+:toc-title: Table of Contents
+
+include::about-arc42.adoc[]
+
+***
+
+:numbered:
+
+<<<<
+include::src/01_introduction_and_goals.adoc[]
+
+<<<<
+include::src/02_architecture_constraints.adoc[]
+
+<<<<
+include::src/03_context_and_scope.adoc[]
+
+<<<<
+include::src/04_solution_strategy.adoc[]
+
+<<<<
+include::src/05_building_block_view.adoc[]
+
+<<<<
+include::src/06_runtime_view.adoc[]
+
+<<<<
+include::src/07_deployment_view.adoc[]
+
+<<<<
+include::src/08_concepts.adoc[]
+
+<<<<
+include::src/09_architecture_decisions.adoc[]
+
+<<<<
+include::src/10_quality_requirements.adoc[]
+
+<<<<
+include::src/11_technical_risks.adoc[]
+
+<<<<
+include::src/12_glossary.adoc[]
+
+<<<<
+:numbered!:
+include::src/13_appendices.adoc[]

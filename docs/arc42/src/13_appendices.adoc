@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MIT
+[[section-appendices]]
+== Appendices
+
+Supporting specification, contract, localization, status, and schema artifacts
+that fall outside the 12 core arc42 sections are indexed below. The standalone
+end-user manual is linked directly from link:../../../README.md[README.md]
+(and available at link:../../usermanual/index.adoc[User Manual]).
+
+[cols="1,3,5",options="header"]
+|===
+|Appendix |Document |Purpose
+
+|Appendix A
+|link:../../architecture.md[Detailed Layer & Sampling Architecture]
+|In-depth implementation notes on `/proc`/`/sys` sampling semantics, read-only
+inventories, graphical boundary, and host-namespace sandbox policy.
+
+|Appendix B
+|link:../../json-contracts.md[JSON Contracts]
+|Wire-format specification for `presentation/v1`, `stream-frame/v1`,
+`snapshot/v1`, `performance/v2`, `services/v1`, `startup/v1`,
+`connections/v1`, `information/v1`, and `process-inspection/v1`.
+
+|Appendix C
+|link:../../gui-contracts.md[Graphical Presentation Contracts]
+|Native adapter validation checklist, NDJSON framing rules, virtualized row
+model invariants, and unified GPU/observed-memory presentation rules.
+
+|Appendix D
+|link:../../requirements.md[Requirements Catalog (`MON-001`–`MON-075`)]
+|Complete numbered functional, safety/privacy, and qualification requirement
+identifiers for the Alpha 12/13 baseline.
+
+|Appendix E
+|link:../../view-coverage.md[Informational View Coverage Matrix]
+|Independent completeness matrix across all six views, filtering, presentation,
+deep inspection, and deliberately absent authority.
+
+|Appendix F
+|link:../../localization.md[GUI Localization & Packaging Boundary]
+|Pinned 64-locale inventory rules, launch selection precedence, RTL mirroring,
+CLI invariance, and disjoint `install-cli`/`install-gui` ownership.
+
+|Appendix G
+|link:../../source-status.md[Alpha 13 Source Status & Remaining Gates]
+|Integration status on `develop@2fbbe1a`, remaining translation/hardware/packaging
+gates, and MIT vs third-party license scope.
+
+|Appendix H
+|link:../../../schemas/presentation-v1.schema.json[presentation-v1.schema.json] &
+link:../../../schemas/stream-frame-v1.schema.json[stream-frame-v1.schema.json]
+|Machine-readable JSON Schema (Draft 2020-12) definitions for capability
+discovery and NDJSON stream frame metadata.
+
+|Appendix I
+|link:../../../gui/i18n/coverage.json[Catalog Coverage Manifest (`coverage.json`)]
+|Per-locale authored vs fallback message counts (`157` IDs x `64` locales,
+`productionComplete: false`).
+
+|Appendix J
+|link:../../../CHANGELOG.md[Changelog] & link:../../../AGENTS.md[Repository Agent Contract]
+|Chronological release history (`0.1.0-alpha.1` through `0.5.0-alpha.13`) and
+repository-local safety, build, and documentation rules.
+|===

@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: MIT
+[[section-technical-risks]]
+== Risks and Technical Debt
+
+The table below distinguishes active architectural risks from known Alpha 13
+technical debt grounded in `develop@2fbbe1a`.
+
+[cols="1,2,1,1,1,4,2",options="header"]
+|===
+|# |Item |Type |Impact |Priority |Mitigation & Current State |Reference
+
+|1
+|62 of 64 GUI locale catalogs contain English fallback copy
+|Debt
+|High
+|High
+|`gui/i18n/coverage.json` explicitly declares `productionComplete: false` with
+only `en_US` and `it_IT` authored (`157` IDs each) and 62 explicit `en_US`
+fallbacks verified by `tools/catalogs.py --check`. Native layout, script, font,
+RTL, and translation review remain mandatory release gates before production
+claims.
+|link:../../localization.md[localization.md],
+link:../../source-status.md[source-status.md]
+
+|2
+|Alpha 13 native hardware/Wayland acceptance not inherited from Alpha 12
+|Risk
+|High
+|High
+|Offscreen software rendering (`QT_QPA_PLATFORM=offscreen`) verifies QML
+structure and RTL startup, not real Wayland compositor integration,
+multi-monitor scaling, font rendering for non-Latin scripts, or physical
+CPU/PSS budgets on the target CachyOS/Qt/libc cohort. Separate physical
+qualification is required before release or deployment.
+|link:../../source-status.md[source-status.md],
+link:../../requirements.md[requirements.md]
+
+|3
+|Qt Quick `software` renderer vs GPU-accelerated path scope
+|Risk
+|Medium
+|Medium
+|Pinning `QSGRendererInterface::Software` + `Basic` style + `PR_SET_THP_DISABLE`
+keeps PSS low and avoids adding renderer GEM buffers to observed GPU memory,
+but CPU rasterization cost scales with window size and refresh rate (`500 ms`
+cadence on HiDPI displays). Revisit only if physical acceptance exposes frame
+or CPU regressions on target hardware.
+|link:../../adr/0003-software-renderer-basic-style-and-thp-opt-out.md[ADR-0003]
+
+|4
+|Optional root-owned `synapse_memory.prom` collector availability & 120 s freshness
+|Risk
+|Medium
+|Medium
+|Global i915 GEM allocation and the additive `observedFootprintBytes` total
+depend on an external root-owned collector refreshing a single regular
+non-writable file (`<=128 KiB`, `<=120 s`). If absent, stale, or missing a
+complete PSS scan, Monitor fails closed to `null` (`unavailable`) rather than
+estimating from `Shmem` or total RAM.
+|link:../../architecture.md[architecture.md],
+link:../../json-contracts.md[json-contracts.md]
+
+|5
+|Provisional CLI surface defers 64-locale man pages
+|Debt
+|Low
+|Medium
+|Per Synapse workspace localization policy, man pages for all 64 pinned locales
+(preserving every observable CLI literal) are required once the CLI contract is
+declared definitive. The Alpha 13 CLI remains explicitly provisional.
+|link:../../localization.md[localization.md],
+link:../../source-status.md[source-status.md]
+
+|6
+|Standalone GUI not yet migrated to the shared Synapse graphical plugin contract
+|Debt
+|Medium
+|Low
+|`synapse-monitor-gui` is currently a standalone application with a `.desktop`
+launcher—not a compliant Synapse graphical plugin or selected pilot. The
+existing C17 core -> JSON -> `MonitorAdapter` -> presentation-only QML boundary
+already matches the target separation to minimize future migration cost.
+|link:../../localization.md[localization.md],
+link:../../source-status.md[source-status.md]
+|===

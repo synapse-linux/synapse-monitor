@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: MIT
+[[section-building-block-view]]
+== Building Block View
+
+=== Level 1 — System Decomposition
+
+Synapse Monitor consists of two independent executables communicating over a
+local stdio pipe when the optional GUI is used: the authoritative C17 core
+(`synapse-monitor`) and the native Qt 6 graphical shell
+(`synapse-monitor-gui`).
+
+image::../../c4/images/02-containers.svg[C4 Container and Internal Layer diagram showing synapse-monitor C17 core components and synapse-monitor-gui Qt 6 / QML components connected by a fixed-argv JSON/NDJSON pipe,width=760]
+
+=== Level 2 — `synapse-monitor` (C17 Core)
+
+All core modules share typed data structures and compile-time bounds in
+`src/monitor.h` with zero external runtime libraries.
+
+[cols="2,4,2",options="header"]
+|===
+|Building Block |Responsibility |Key Interfaces / Bounds
+
+|`src/main.c`, `src/cli.c`
+|Process entry (`setlocale(LC_ALL, "C")`), subcommand dispatch (`snapshot`,
+`watch`, `stream`, `describe`, `inspect`), closed allowlist parsing for views,
+sorts, groups, columns, layouts, and themes; fail-closed argument and
+environment root validation.
+|POSIX CLI `argv`, `SYNAPSE_MONITOR_ALLOW_TEST_ROOTS=1` (test-only)
+
+|`src/probe.c`
+|Bounded two-phase sampling of `/proc/stat`, `/proc/meminfo`,
+`/proc/diskstats`, `/proc/net/dev`, stack-buffered `/proc/PID/{stat,status,io}`
+(no cmdline reads; kernel threads classified via stat flags), DRM GPU sysfs,
+`hwmon`/thermal sensors, optional local `pci.ids`, and validated optional
+`synapse_memory.prom` collector reads.
+|`mon_collect_report()`, file limits 4 KiB–4 MiB, `<=16` GPUs, `<=32,768` PIDs
+
+|`src/inventory.c`
+|Direct read-only parsers for systemd unit roots and `system.slice` cgroups,
+XDG autostart entries (user overriding system IDs), `/proc/net` TCP/UDP tables
+with bounded `/proc/PID/fd` socket-inode correlation, non-identifying DMI/OS
+info, and PID/start-tick revalidated process inspection.
+|`mon_collect_services()`, `mon_collect_startup()`, `mon_collect_connections()`,
+`mon_collect_information()`, `mon_collect_process_inspection()`
+
+|`src/report.c`, `src/views.c`
+|PID+startTicks rate delta computation (regression-safe zero deltas), 60-sample
+oldest-first ring history with explicit null availability, printable-ASCII
+filtering (`<=64` bytes), class/name grouping, and deterministic sorting
+capped at `<=512` rows.
+|`mon_prepare_report()`, `mon_prepare_services()`, `mon_prepare_startup()`,
+`mon_prepare_connections()`
+
+|`src/render.c`, `src/presentation.c`, `src/tui.c`
+|Deterministic `en_US` text rendering, interactive terminal watch loop
+(`1`–`6`, `Tab`, `/`, `S`/`G`/`C`/`L`/`T`/`Q`), capability discovery
+(`synapse.monitor.presentation/v1`), exact-major JSON serializers, and `<2 MiB`
+NDJSON streaming (`synapse.monitor.stream-frame/v1`).
+|`mon_render_presentation()`, `mon_render_report()`, `mon_run_tui()`
+|===
+
+=== Level 2 — `synapse-monitor-gui` (Optional Qt 6 / QML Shell)
+
+All QML sources and 64 compiled `.qm` catalogs are embedded directly into the
+executable via Qt RCC (`build/resources.qrc`).
+
+[cols="2,4,2",options="header"]
+|===
+|Building Block |Responsibility |Key Interfaces / Bounds
+
+|`gui/main.cpp`, `gui/typography.cpp`
+|Calls `prctl(PR_SET_THP_DISABLE, 1)` before Qt init, selects
+`QSGRendererInterface::Software` and Controls `Basic`, configures generic
+`monospace` font, enforces test-authority guards for `--backend` and test
+capture flags, and schedules view-transition (400 ms) and 30-frame memory
+reclamation (`DeferredDelete`, `collectGarbage()`, `trimComponentCache()`,
+`malloc_trim(0)`).
+|GUI CLI (`--view`, `--locale`, test-only `--backend` / `--test-*`), `stderr`
+lifecycle diagnostics
+
+|`gui/localization.cpp`, `gui/locales.inc`, `gui/i18n/*.ts`
+|Launch-only locale selection from `--locale` or `LC_ALL`/`LC_MESSAGES`/`LANG`
+against the 64-entry generated allowlist; installs permanent embedded `en_US`
+fallback translator first and selected catalog second; configures
+`Qt::RightToLeft` for `ar`, `fa`, and `he`.
+|`MonitorLocalization::initialize()`, `tools/catalogs.py --check`,
+`coverage.json`
+
+|`gui/monitor_adapter.h`, `gui/monitor_adapter.cpp`
+|Discovers sibling or `/usr/bin/synapse-monitor`, spawns fixed-argv `QProcess`
+children (`describe`, `stream`, single-flight `inspect`), enforces line/doc/stderr
+caps (`2 MiB` / `256 KiB` / `32 KiB`), validates exact majors, arithmetic,
+contiguous sequence, and stable identities, owns `MonitorRowsModel` (`<=512`
+rows), incremental identity updates, synchronous local sorting, and opaque
+64-hex token per-column filters.
+|Exposed as single `monitorAdapter` QML context property (`Q_PROPERTY` /
+`Q_INVOKABLE`)
+
+|`gui/qml/*.qml`
+|Presentation-only responsive shell (`Main.qml`), `ProcessesView`,
+`PerformanceView`, `InventoryView` (Services/Startup/Connections),
+`InformationView`, `ProcessInspector`, virtualized `DataTable`
+(`reuseItems: true`, `cacheBuffer: rowHeight * 2`), unified `GpuSummaryCard`,
+`MetricCard`, `Sparkline`, and `SynapseComboBox`.
+|Consumes `monitorAdapter` typed properties and `qsTrId("synapse.monitor.*")`
+IDs only
+|===
