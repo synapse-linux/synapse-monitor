@@ -10,7 +10,7 @@ VERSION := 0.5.0-alpha.13
 TARGET_MACHINE := $(shell $(CC) -dumpmachine 2>/dev/null)
 ifneq ($(filter aarch64%,$(TARGET_MACHINE)),)
 ARCH_CFLAGS := -march=armv8-a -mtune=generic -mbranch-protection=standard
-ARCH_LDFLAGS := -Wl,-z,max-page-size=65536 -Wl,-z,force-bti
+ARCH_LDFLAGS := -Wl,-z,max-page-size=65536
 else
 ARCH_CFLAGS := -march=x86-64 -mtune=generic
 ARCH_LDFLAGS :=
