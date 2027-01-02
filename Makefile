@@ -7,13 +7,21 @@ DATADIR ?= $(PREFIX)/share
 BUILD_DIR ?= build
 VERSION := 0.5.0-alpha.13
 
+TARGET_MACHINE := $(shell $(CC) -dumpmachine 2>/dev/null)
+ifneq ($(filter aarch64%,$(TARGET_MACHINE)),)
+ARCH_CFLAGS := -march=armv8-a -mtune=generic -mbranch-protection=standard
+ARCH_LDFLAGS := -Wl,-z,max-page-size=65536 -Wl,-z,force-bti
+else
+ARCH_CFLAGS := -march=x86-64 -mtune=generic
+ARCH_LDFLAGS :=
+endif
 BASE_CPPFLAGS = -D_POSIX_C_SOURCE=200809L -D_FORTIFY_SOURCE=3 \
 	-DSYNAPSE_MONITOR_VERSION='"$(VERSION)"'
 BASE_CFLAGS = -O2 -g -std=c17 -Wall -Wextra -Wpedantic -Werror \
-	-fstack-protector-strong -fPIE -march=x86-64 -mtune=generic
+	-fstack-protector-strong -fPIE $(ARCH_CFLAGS)
 BASE_CXXFLAGS = -O2 -g -std=c++17 -Wall -Wextra -Wpedantic -Werror \
-	-fstack-protector-strong -fPIC -march=x86-64 -mtune=generic
-BASE_LDFLAGS = -Wl,-z,relro,-z,now -pie
+	-fstack-protector-strong -fPIC $(ARCH_CFLAGS)
+BASE_LDFLAGS = -Wl,-z,relro,-z,now -pie $(ARCH_LDFLAGS)
 REPRO_FLAGS = -ffile-prefix-map=$(abspath $(BUILD_DIR))=build \
 	-fdebug-prefix-map=$(abspath $(BUILD_DIR))=build \
 	-fmacro-prefix-map=$(abspath $(BUILD_DIR))=build \
@@ -40,7 +48,7 @@ QMAKE6 ?= qmake6
 QT6_LIBEXECS := $(shell $(QMAKE6) -query QT_HOST_LIBEXECS 2>/dev/null)
 MOC6 ?= $(QT6_LIBEXECS)/moc
 RCC6 ?= $(QT6_LIBEXECS)/rcc
-LRELEASE6 ?= lrelease6
+LRELEASE6 ?= $(shell command -v lrelease6 2>/dev/null || echo /usr/lib/qt6/bin/lrelease)
 GUI_PACKAGES := Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6QuickControls2
 GUI_TEST_PACKAGES := Qt6Core Qt6Test
 GUI_CXX_COMPAT := $(if $(findstring clang,$(shell $(CXX) --version 2>/dev/null)),-Wno-c++26-extensions,)
